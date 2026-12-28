@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data: blob: 'self'; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-nwfjmeiVZ1k8rOVQ6JyT1Zufyj1lzlRXFVzGRFaQaO0='; form-action 'none'; base-uri 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data: blob: 'self'; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-NzrFqV+PFV0lVKOAbpaOndrMSbYMVdAmgOrmOwyh6JE='; form-action 'none'; base-uri 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>Revitalize Mixers Academy</title>
@@ -1568,7 +1568,10 @@ main:has(.nav-row #go, .nav-row #rh-go){padding-bottom:104px}
 .work.tabbed .cf-toggle,.work.tabbed .cf-close{display:none!important}
 .work.tabbed>.msf,.work.tabbed>#f-wrap{max-width:880px;margin:0 auto}
 
-figure.player{scroll-margin-top:78px;max-width:max(480px, min(100%, calc((100vh - 400px) * 1.9)));margin-left:auto;margin-right:auto}
+figure.player{scroll-margin-top:78px;width:100%;max-width:none;margin-left:auto;margin-right:auto}
+figure.player .cc{min-height:0;padding:10px 18px 10px}
+figure.player .cc-meta{font-size:11px}
+figure.player .cc-text{font:600 clamp(15px,1.25vw,17px)/1.4 var(--sans);margin-top:3px}
 .stage-wrap.cinema figure.player, .rh-step figure.player{width:100%}
 
 .rh-detail{margin:0 0 12px;padding:18px 22px 16px!important;max-width:none;background:var(--card);border:1px solid var(--line);border-top:0;border-left:4px solid var(--amber);border-radius:0 0 14px 14px;box-shadow:0 10px 24px #1d1c1a0f}
@@ -1602,6 +1605,13 @@ figure.player{scroll-margin-top:78px;max-width:max(480px, min(100%, calc((100vh 
 .nav-row:has(#go, #rh-go){z-index:80}
 main.enter{animation-name:enter-fade}
 @keyframes enter-fade{from{opacity:0}to{opacity:1}}
+
+.ht-pin{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:9px 16px;background:var(--ink,#151515);color:#fff;border-radius:12px;font:500 14.5px/1.35 var(--sans);box-shadow:0 6px 16px #0000001f}
+.ht-pin:empty{display:none}
+.ht-pin span{font:700 11px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.ht-pin b{font-weight:700}
+.ht-pin em{font-style:normal;color:#e9e5dc}
+@media (max-width:899px){.ht-pin{position:static}}
 
 .hubx-frame{container:hubx/inline-size}
 .hubx :where(:not(svg,svg *)){all:revert}
@@ -7391,21 +7401,29 @@ const HubTour = (() => {
 
   function layout(el, mode) {
     el.classList.add('ht', 'ht-' + mode);
-    el.innerHTML = `<div class=ht-split><div class=ht-hubcol></div><aside class=ht-side aria-label="${mode === 'tour' ? 'About this tab' : 'Your task'}"><div class=ht-panel-in></div></aside></div><div class=ht-toast aria-hidden=true></div>`;
+    el.innerHTML = `<div class=ht-split><div class=ht-pin aria-hidden=true></div><div class=ht-hubcol></div><aside class=ht-side aria-label="${mode === 'tour' ? 'About this tab' : 'Your task'}"><div class=ht-panel-in></div></aside></div><div class=ht-toast aria-hidden=true></div>`;
     S.el = el; S.panel = $('.ht-panel-in', el);
     mountFrame($('.ht-hubcol', el));
     requestAnimationFrame(() => { const side = $('.ht-side', el);
       const sh = side && el.parentNode && $$('.step-head', el.parentNode).find(n => !n.closest('.ht'));
       if (sh) { const f = document.activeElement, had = sh.contains(f); sh.classList.add('ht-head'); side.prepend(sh); if (had && f) f.focus({ preventScroll: true }); }
-      fitHeight();
-      if (side && window.ResizeObserver) new ResizeObserver(() => fitHeight()).observe(side); });
+      fitHeight(); pinSync();
+      if (side && window.MutationObserver) new MutationObserver(pinSync).observe(side, { childList: true, subtree: true, characterData: true }); });
     if (!fitHeight.on) { fitHeight.on = true; addEventListener('resize', () => fitHeight()); }
   }
   function fitHeight() {
     const el = S && S.el, fr = S && S.frame; if (!el || !el.isConnected || !fr) return;
-    const top = fr.getBoundingClientRect().top + scrollY, bar = $$('.nav-row').find(n => getComputedStyle(n).position === 'fixed');
-    const h = matchMedia('(min-width:900px)').matches ? Math.max(340, innerHeight - top - (bar ? bar.offsetHeight : 0) - 14) : Math.max(420, Math.round(innerHeight * 0.7));
+    const bar = $$('.nav-row').find(n => getComputedStyle(n).position === 'fixed'), pin = $('.ht-pin', el);
+    const hd = $('header.top'), hh = hd && getComputedStyle(hd).position !== 'static' ? hd.offsetHeight : 0;
+    if (pin && pin.style.top !== hh + 'px') pin.style.top = hh + 'px';
+    const h = matchMedia('(min-width:900px)').matches ? Math.max(420, innerHeight - hh - (bar ? bar.offsetHeight : 0) - (pin ? pin.offsetHeight : 0) - 16) : Math.max(420, Math.round(innerHeight * 0.7));
     if (el.style.getPropertyValue('--ht-h') !== h + 'px') el.style.setProperty('--ht-h', h + 'px');
+  }
+  function pinSync() {
+    const el = S && S.el, pin = el && $('.ht-pin', el); if (!pin) return;
+    const h = $('.ht-task h3, .ht-about h3', el), ask = $('.ht-task .ht-ask', el), eb = $('.ht-task .eyebrow, .ht-about .eyebrow', el);
+    const t = (eb ? `<span>${esc(eb.textContent)}</span>` : '') + (h ? `<b>${esc(h.textContent)}</b>` : '') + (ask ? `<em>${esc(ask.textContent)}</em>` : '');
+    if (pin.innerHTML !== t) pin.innerHTML = t;
   }
   const fresh = (T, tour, mode, onDone) => ({ T, tour, mode, onDone, view: 'home', chk: 'shop', menu: null });
 
